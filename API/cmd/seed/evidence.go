@@ -229,7 +229,7 @@ func pdfDocument(title string, lines []string) []byte {
 	addObject(fmt.Sprintf("5 0 obj\n<< /Length %d >>\nstream\n%sendstream\nendobj\n", stream.Len(), stream.String()))
 
 	startxref := body.Len()
-	body.WriteString(fmt.Sprintf("xref\n0 %d\n", len(offsets)+1))
+	fmt.Fprintf(&body, "xref\n0 %d\n", len(offsets)+1)
 	body.WriteString("0000000000 65535 f \n")
 	for _, off := range offsets {
 		fmt.Fprintf(&body, "%010d 00000 n \n", off)
