@@ -38,7 +38,7 @@ DEMO_ORCHESTRATOR ?= agent
 
 # Same toolchain as API/go.mod and CI. Override with GOTOOLCHAIN=local to use
 # the installed Go as is.
-GOTOOLCHAIN  ?= go1.26.9
+GOTOOLCHAIN  ?= go1.26.11
 export GOTOOLCHAIN
 
 .DEFAULT_GOAL := help
