@@ -1,0 +1,29 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "include-component-in-tag": false,
+  "changelog-sections": [
+    { "type": "feat", "section": "🚀 Features" },
+    { "type": "fix", "section": "🐛 Fixes" },
+    { "type": "perf", "section": "⚡ Performance" },
+    { "type": "security", "section": "🔒 Security" },
+    { "type": "refactor", "section": "♻️ Refactoring" },
+    { "type": "ci", "section": "🔧 CI", "hidden": false },
+    { "type": "build", "section": "🏗️ Build", "hidden": false },
+    { "type": "docs", "section": "📚 Documentation", "hidden": false },
+    { "type": "test", "section": "✅ Tests", "hidden": true },
+    { "type": "chore", "section": "🧹 Chores", "hidden": true }
+  ],
+  "packages": {
+    ".": {
+      "package-name": "saidkick-appstore",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        { "type": "yaml", "path": "charts/saidkick-hub/Chart.yaml", "jsonpath": "$.version" },
+        { "type": "yaml", "path": "charts/saidkick-hub/Chart.yaml", "jsonpath": "$.appVersion" },
+        { "type": "yaml", "path": "charts/saidkick-agent/Chart.yaml", "jsonpath": "$.version" },
+        { "type": "yaml", "path": "charts/saidkick-agent/Chart.yaml", "jsonpath": "$.appVersion" }
+      ]
+    }
+  }
+}

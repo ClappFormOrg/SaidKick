@@ -9,8 +9,8 @@ description: |
   post-install hook and then brokers Argo CD syncs and ESO secret pulls on
   the hub's behalf.
 type: application
-version: 0.2.0
-appVersion: 0.2.0
+version: 0.3.0
+appVersion: 0.3.0
 icon: >-
   https://raw.githubusercontent.com/clappform/saidkick-appstore/main/docs/saidkick-logo.png
 maintainers:

@@ -1,0 +1,275 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+# One release per tag at a time; never cancel a release mid-flight.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ── Build → scan → publish (scan gates BEFORE anything is pushed) ────────────
+  publish:
+    name: Build, scan & publish ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write          # keyless cosign signing + provenance via OIDC
+      security-events: write   # upload Trivy SARIF to the Security tab
+      attestations: write      # build-provenance attestation
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            context: ./API
+            file: ./API/Dockerfile
+          - name: agent
+            context: ./API
+            file: ./API/Dockerfile.agent
+          - name: webapp
+            context: ./Webapp
+            file: ./Webapp/Dockerfile
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve image reference
+        # Derive the GHCR namespace from the repo owner (lowercased) so this
+        # works on a personal fork now and under the org after transfer, with
+        # no hardcoded namespace. GHCR paths must be lowercase.
+        run: |
+          owner=$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "IMAGE=ghcr.io/${owner}/saidkick-${{ matrix.name }}" >> "$GITHUB_ENV"
+
+      - name: Derive tags & labels
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          # Semver tags from the git tag: 1.4.0, 1.4, 1, plus latest.
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/ClappFormOrg/saidkick-appstore
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      # (1) Build and LOAD locally — do not push yet — so the exact artifact is
+      # scanned before anything reaches the registry.
+      - name: Build for scan (local, not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}:scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan — report CRITICAL + HIGH
+        # Non-blocking report to the Security tab. Tolerate repos without code
+        # scanning enabled so the release itself isn't blocked by the upload.
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:scan
+          format: sarif
+          output: trivy-${{ matrix.name }}.sarif
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+          ignore-unfixed: true
+
+      - name: Upload scan results
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@24c54180a607b1449ed407dd24f251e4e9147c8d # v4
+        with:
+          sarif_file: trivy-${{ matrix.name }}.sarif
+          category: trivy-${{ matrix.name }}
+
+      - name: Gate — fail on CRITICAL
+        # Blocking: a fixable CRITICAL CVE stops the image from being published.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:scan
+          format: table
+          severity: CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+
+      # (2) Only after the gate passes: build + push the real tags. Cache reuse
+      # from the load build makes this near-instant and produces the same image.
+      - name: Build & push
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Signing + provenance need org-level trust infra; skip on personal forks
+      # (which are only used to validate build + push) and run under the org.
+      - name: Install cosign
+        if: github.repository_owner == 'ClappFormOrg'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Sign image (keyless)
+        if: github.repository_owner == 'ClappFormOrg'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "${{ env.IMAGE }}@${DIGEST}"
+
+      - name: Attest build provenance
+        # Signed SLSA provenance binding the image digest to this commit + run.
+        # Verify with: gh attestation verify oci://<image> --owner ClappFormOrg
+        if: github.repository_owner == 'ClappFormOrg'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+      - name: Generate SBOM
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          format: spdx-json
+          output-file: sbom-${{ matrix.name }}.spdx.json
+          upload-artifact: false
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sbom-${{ matrix.name }}
+          path: sbom-${{ matrix.name }}.spdx.json
+          if-no-files-found: error
+
+  # ── GitHub Release: attach SBOMs + auto-generated notes ──────────────────────
+  github-release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: publish
+    permissions:
+      contents: write   # create/update the release for this tag
+
+    steps:
+      - name: Download SBOMs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sbom-*
+          path: sboms
+          merge-multiple: true
+
+      - name: Create/update release with SBOMs + notes
+        uses: softprops/action-gh-release@7c4723f7a335432393329f8f1c564994ce50185d # v3
+        with:
+          files: sboms/*.spdx.json
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+
+  # ── Helm charts ──────────────────────────────────────────────────────────────
+  # Both charts go to GHCR as OCI artifacts under the same owner-derived
+  # namespace as the images: oci://ghcr.io/<lower-cased owner>/charts. The
+  # hub prints the agent install command from that reference
+  # (AGENT_CHART_REPO, AGENT_CHART_VERSION). A new package stays private until
+  # someone sets its visibility to public (API/RUNBOOK.md, "Publishing the
+  # Helm charts").
+  helm:
+    name: Release Helm charts
+    runs-on: ubuntu-latest
+    needs: publish   # only after every image is scanned + published
+    permissions:
+      contents: read
+      packages: write   # helm push to ghcr.io with GITHUB_TOKEN
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+
+      - uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
+        with:
+          version: v3.19.0
+
+      - name: Stamp chart version + appVersion from the release tag
+        # Keeps the published charts in lockstep with the release (otherwise they
+        # stay pinned at the committed version).
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          for chart in charts/saidkick-hub charts/saidkick-agent; do
+            sed -i -E "s/^version:.*/version: ${version}/" "$chart/Chart.yaml"
+            sed -i -E "s/^appVersion:.*/appVersion: \"${version}\"/" "$chart/Chart.yaml"
+          done
+          echo "Stamped charts to ${version}:"
+          git --no-pager diff -- 'charts/*/Chart.yaml'
+
+      - name: Resolve chart registry
+        # Same owner derivation as the images. GHCR paths must be lowercase.
+        run: |
+          owner=$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "CHART_REGISTRY=oci://ghcr.io/${owner}/charts" >> "$GITHUB_ENV"
+          echo "IMAGE_OWNER=${owner}" >> "$GITHUB_ENV"
+
+      - name: Stamp image repositories
+        # The committed values default to ghcr.io/clappform/*; the publish job
+        # pushes to ghcr.io/<lower-cased owner>/*. Point the published charts
+        # at the images this release actually pushed.
+        run: |
+          set -euo pipefail
+          sed -i "s#ghcr.io/clappform/saidkick-#ghcr.io/${IMAGE_OWNER}/saidkick-#" \
+            charts/saidkick-hub/values.yaml charts/saidkick-agent/values.yaml
+          grep -n "ghcr.io/" charts/saidkick-hub/values.yaml charts/saidkick-agent/values.yaml
+
+      - name: Package charts
+        # helm dependency build installs the subchart versions in Chart.lock
+        # and needs every dependency repository added first. Uses the runner's
+        # preinstalled yq (v4).
+        run: |
+          set -euo pipefail
+          for chart in charts/saidkick-hub charts/saidkick-agent; do
+            yq -r '.dependencies[].repository' "$chart/Chart.lock"
+          done | sort -u | while read -r url; do
+            helm repo add "$(printf '%s' "$url" | tr -c 'a-zA-Z0-9' '-')" "$url" --force-update
+          done
+          mkdir -p dist
+          for chart in charts/saidkick-hub charts/saidkick-agent; do
+            helm dependency build "$chart"
+            helm package "$chart" --destination dist
+          done
+          ls -l dist
+
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin
+
+      - name: Push charts
+        # Pushes <registry>/saidkick-hub:<version> and
+        # <registry>/saidkick-agent:<version>.
+        run: |
+          set -euo pipefail
+          for pkg in dist/*.tgz; do
+            helm push "$pkg" "$CHART_REGISTRY"
+          done
