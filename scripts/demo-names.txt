@@ -11,3 +11,22 @@ cluster:Example-C
 cluster:Example D
 cluster:asdfasdfasfd
 cluster:voorbeeld
+
+# Rows the demo seed adds when it is applied to a shared hub rather than
+# to a local database. The organisation it attaches them to is not listed:
+# cleanup-demo must never remove an organisation it did not create.
+app:govchat
+app:bezwaar-assistent
+app:subsidiescan
+app:notulist
+app:vergunningzoeker
+app:toegankelijkheidsagent
+app:woo-triage
+app:datakluis-connector
+app:inkoop-copiloot
+app:zienswijzer
+
+cluster:demo-landelijke-cloud-productie
+cluster:demo-provincie-acceptatie
+cluster:demo-gemeente-productie
+cluster:demo-ministerie-innovatielab

@@ -97,7 +97,7 @@ function relativeDate(iso: string): string {
             <GovnlButton
               variant="secondary"
               :icon="IconBrandGithub"
-              href="https://github.com/ClappformOrg/saidkick-appstore/discussions"
+              href="https://github.com/ClappFormOrg/SaidKick/discussions"
               target="_blank"
               rel="noopener"
             >

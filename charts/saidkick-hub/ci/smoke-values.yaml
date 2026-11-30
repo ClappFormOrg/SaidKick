@@ -1,6 +1,6 @@
-# Smoke-deploy values — used by scripts/kind-e2e/run.sh to install the hub
-# chart into an ephemeral kind cluster and prove the API boots, migrates, and
-# serves /healthz + /readyz. NEVER use these values for real.
+# CI smoke-deploy values — used only by .github/workflows/deploy-smoke.yml to
+# install the hub chart into an ephemeral kind cluster and prove the API boots,
+# migrates, and serves /healthz + /readyz. NEVER use these values for real.
 #
 # The heavy infra subcharts (Zalando Postgres Operator, OpenBao, VictoriaMetrics,
 # Argo CD) are disabled: the smoke provides its own plain Postgres, the API runs
@@ -26,10 +26,11 @@ api:
   agentListener:
     enabled: false
   # api.secrets.{authSessionSecret,clusterJoinSecret,databaseUrl} are NOT set
-  # here on purpose — run.sh generates them and layers them on from
-  # .work/hub-values.yaml, so no credential-shaped strings live in the repo
-  # (nothing for a secret scanner to flag). The chart marks them required, so
-  # the install always supplies them from that second values file.
+  # here on purpose — they are injected at helm-install time via --set-string
+  # from GitHub Actions secrets (see .github/workflows/deploy-smoke.yml), so no
+  # credential-shaped strings live in the repo (nothing for a secret scanner to
+  # flag). The chart marks them required, so the smoke install always supplies
+  # them on the command line.
   resources:
     requests:
       cpu: 50m
@@ -39,8 +40,7 @@ api:
       memory: 256Mi
 
 # Keep the smoke API-focused and fast. Flip to true (and build/load the webapp
-# image) to also validate the webapp deployment. run.sh turns it back on in its
-# own values file and checks the webapp CSP nonce.
+# image in the workflow) to also validate the webapp deployment.
 webapp:
   enabled: false
 

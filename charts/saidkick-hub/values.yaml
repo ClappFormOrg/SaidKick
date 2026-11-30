@@ -31,7 +31,7 @@ api:
   replicaCount: 2
 
   image:
-    repository: ghcr.io/clappformorg/saidkick-api
+    repository: ghcr.io/clappform/saidkick-api
     pullPolicy: IfNotPresent
     # Overrides the chart appVersion.
     tag: ""
@@ -80,7 +80,7 @@ api:
 
     # OCI repository of the published agent chart, no trailing slash. The
     # agent install command pulls <agentChartRepo>/saidkick-agent at this
-    # chart's appVersion. The charts are published to
+    # chart's appVersion. The release workflow pushes to
     # oci://ghcr.io/<lower-cased repository owner>/charts.
     agentChartRepo: "oci://ghcr.io/clappformorg/charts"
 
@@ -256,7 +256,7 @@ webapp:
   replicaCount: 2
 
   image:
-    repository: ghcr.io/clappformorg/saidkick-webapp
+    repository: ghcr.io/clappform/saidkick-webapp
     pullPolicy: IfNotPresent
     tag: ""
 

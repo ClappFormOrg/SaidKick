@@ -412,11 +412,11 @@ func TestLoadClusterConfig(t *testing.T) {
 	t.Run("agent chart repo and version read, trailing slash trimmed", func(t *testing.T) {
 		baselineEnv(t)
 		t.Setenv("CLUSTER_JOIN_SECRET", validSecret)
-		t.Setenv("AGENT_CHART_REPO", "oci://ghcr.io/example/charts/")
+		t.Setenv("AGENT_CHART_REPO", "oci://ghcr.io/clappformorg/charts/")
 		t.Setenv("AGENT_CHART_VERSION", " 0.3.0 ")
 		cfg, err := loadClusterConfig(false, "https://appstore.gov.nl")
 		require.NoError(t, err)
-		assert.Equal(t, "oci://ghcr.io/example/charts", cfg.AgentChartRepo)
+		assert.Equal(t, "oci://ghcr.io/clappformorg/charts", cfg.AgentChartRepo)
 		assert.Equal(t, "0.3.0", cfg.AgentChartVersion)
 	})
 }

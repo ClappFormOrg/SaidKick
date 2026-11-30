@@ -30,7 +30,7 @@ help:
 	@echo "  cleanup-demo     List demo apps and clusters (APPLY=1 deletes them)"
 	@echo "  fmt              Format all Go source files (go fmt ./...)"
 	@echo "  vet              Run static analysis (go vet ./...)"
-	@echo "  lint             Run golangci-lint"
+	@echo "  lint             Run golangci-lint (the linter CI runs)"
 	@echo "  test             Run all tests (go test ./...)"
 	@echo "  clean            Remove the $(BIN_DIR)/ directory"
 	@echo ""

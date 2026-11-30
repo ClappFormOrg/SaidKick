@@ -45,7 +45,7 @@ type CommunityConfig struct {
 
 	// Repo is the "owner/repo" of the public platform repository whose
 	// discussions are surfaced. Set via GITHUB_COMMUNITY_REPO.
-	// Default: "ClappformOrg/saidkick-appstore".
+	// Default: "ClappFormOrg/SaidKick".
 	Repo string
 }
 

@@ -28,8 +28,8 @@ data:
   CLUSTER_HUB_AGENT_ENDPOINT: {{ . | quote }}
   {{- end }}
   AGENT_CHART_REPO: {{ .Values.api.config.agentChartRepo | quote }}
-  # Both charts are stamped with the same release version, so the hub's
-  # appVersion is the agent chart version published with it.
+  # The release workflow stamps both charts with the release version, so the
+  # hub's appVersion is the agent chart version published with it.
   AGENT_CHART_VERSION: {{ .Chart.AppVersion | quote }}
   {{- with .Values.api.agentListener }}
   {{- if .enabled }}

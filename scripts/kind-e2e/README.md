@@ -11,7 +11,7 @@ the hub chart default; neither values file the run uses sets the kind.
  ┌─────────────────────────────────────┐          ┌──────────────────────────────┐
  │ API  :8080  NodePort 30080 (http)   │◄─────────│ agent-init: handshake        │
  │ API  :8443  NodePort 30443 (mTLS)   │◄─────────│ agent: heartbeat/states/acks │
- │ Postgres (smoke-postgres.yaml)      │          │ Argo CD (upstream manifest)  │
+ │ Postgres (ci/smoke-postgres.yaml)   │          │ Argo CD (upstream manifest)  │
  │ OpenBao dev server (KV + PKI)       │          │ helm-guestbook workload      │
  │ VictoriaMetrics -> API :9090        │          │ agent /metrics :9090 (curl)  │
  └─────────────────────────────────────┘          └──────────────────────────────┘
@@ -124,7 +124,8 @@ gitignored. Private keys used by the probes are deleted after the checks.
   and pinned to 30080 and 30443. The spoke reaches them on the hub node's IP
   on that network (`docker inspect saidkick-hub-control-plane`). The agent
   listener's serving cert carries that IP as an IP SAN.
-- Hub values: `charts/saidkick-hub/ci/smoke-values.yaml` plus a generated
+- Hub values: `charts/saidkick-hub/ci/smoke-values.yaml` (as in
+  `.github/workflows/deploy-smoke.yml`) plus a generated
   `.work/hub-values.yaml` that turns the agent listener on, sets
   `clusterHubEndpoint` and `clusterHubAgentEndpoint`, enables the OpenBao
   subchart in dev mode and turns VictoriaMetrics back on (the chart default,

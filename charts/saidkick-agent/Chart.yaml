@@ -11,6 +11,8 @@ description: |
 type: application
 version: 0.2.0
 appVersion: 0.2.0
+icon: >-
+  https://raw.githubusercontent.com/clappform/saidkick-appstore/main/docs/saidkick-logo.png
 maintainers:
   - name: Clappform
     email: platform@clappform.com

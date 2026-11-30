@@ -503,28 +503,28 @@ Two images ship in this repo. Both use a two-stage build (Go builder → `gcr.io
 
 ```bash
 # From the API/ directory
-docker build -t ghcr.io/clappformorg/saidkick-api:latest -f Dockerfile .
+docker build -t ghcr.io/clappform/saidkick-api:latest -f Dockerfile .
 
 # With a version tag
 docker build \
-  -t ghcr.io/clappformorg/saidkick-api:0.1.0 \
-  -t ghcr.io/clappformorg/saidkick-api:latest \
+  -t ghcr.io/clappform/saidkick-api:0.1.0 \
+  -t ghcr.io/clappform/saidkick-api:latest \
   -f Dockerfile .
 ```
 
 ### Agent image
 
 ```bash
-docker build -t ghcr.io/clappformorg/saidkick-agent:latest -f Dockerfile.agent .
+docker build -t ghcr.io/clappform/saidkick-agent:latest -f Dockerfile.agent .
 ```
 
-### Multi-arch
+### Multi-arch (CI / GitHub Actions)
 
 ```bash
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
   --push \
-  -t ghcr.io/clappformorg/saidkick-api:0.1.0 \
+  -t ghcr.io/clappform/saidkick-api:0.1.0 \
   -f Dockerfile .
 ```
 
@@ -538,7 +538,7 @@ docker run --rm \
   --network host \
   -e APP_DEV_MODE=true \
   -e DATABASE_URL="postgres://postgres:postgres@localhost:5432/saidkick_appstore?sslmode=disable" \
-  ghcr.io/clappformorg/saidkick-api:latest -migrate-only
+  ghcr.io/clappform/saidkick-api:latest -migrate-only
 ```
 
 ---
@@ -892,26 +892,9 @@ is safe because all SQL statements are idempotent.
 
 ### Publishing the Helm charts
 
-Releases are cut by hand. Stamp both charts with the same version, package
-them and push them to `oci://ghcr.io/<lower-cased repository owner>/charts`:
-
-```bash
-# A token with write:packages on the repository owner.
-helm registry login ghcr.io -u <github-user>
-
-# The hub chart has subcharts; fetch them before packaging.
-helm dependency build charts/saidkick-hub
-
-helm package charts/saidkick-hub  --version <version> --app-version <version>
-helm package charts/saidkick-agent --version <version> --app-version <version>
-
-helm push saidkick-hub-<version>.tgz   oci://ghcr.io/clappformorg/charts
-helm push saidkick-agent-<version>.tgz oci://ghcr.io/clappformorg/charts
-```
-
-Keep the two versions identical: the hub serves its own `appVersion` as
-`AGENT_CHART_VERSION`, so a mismatch makes it print an agent chart reference
-that was never published. That lands as:
+The release workflow (`.github/workflows/release.yml`, on a `vX.Y.Z` tag)
+stamps both charts with the release version, packages them and pushes them
+with `GITHUB_TOKEN` to `oci://ghcr.io/<lower-cased repository owner>/charts`:
 
 ```
 oci://ghcr.io/clappformorg/charts/saidkick-hub:<version>
@@ -935,9 +918,9 @@ helm show chart oci://ghcr.io/clappformorg/charts/saidkick-agent --version <vers
 
 The hub prints `helm install saidkick-agent <api.config.agentChartRepo>/saidkick-agent --version <hub appVersion>`.
 `api.config.agentChartRepo` defaults to `oci://ghcr.io/clappformorg/charts`.
-When the repository moves to another owner, push to the new owner's namespace,
-set `api.config.agentChartRepo` to `oci://ghcr.io/<new owner>/charts` on the
-hub, and make the new packages public.
+When the repository moves to another owner, the workflow pushes to the new
+owner's namespace with no change; set `api.config.agentChartRepo` to
+`oci://ghcr.io/<new owner>/charts` on the hub and make the new packages public.
 
 ### Review auditors granted by non-platform-admins
 

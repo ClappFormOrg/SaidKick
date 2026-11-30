@@ -98,7 +98,7 @@ helm install saidkick-agent oci://ghcr.io/clappformorg/charts/saidkick-agent --v
   --set vault.token="$VAULT_TOKEN"
 ```
 
-The chart is published as an OCI artifact to
+The release workflow pushes the chart as an OCI artifact to
 `oci://ghcr.io/<lower-cased repository owner>/charts`, today
 `oci://ghcr.io/clappformorg/charts`. The hub prints that reference from its
 `AGENT_CHART_REPO` setting (`api.config.agentChartRepo` in the hub chart) and

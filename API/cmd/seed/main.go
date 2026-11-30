@@ -6,10 +6,15 @@
 //	go run ./cmd/seed seed.json
 //	go run ./cmd/seed            # reads SEED_FILE env var
 //
-// The seed file (JSON) supports two top-level arrays:
+// The seed file (JSON) supports these top-level arrays, applied in order.
+// All but the first two are optional:
 //
 //	organizations – orgs to create/update, optionally with OIDC federation
 //	users         – users to create/update with role assignments
+//	clusters      – target clusters, with their access grants
+//	apps          – apps with their versions, audit submissions and decisions
+//	deployments   – one app version running on one cluster
+//	advisories    – notices on the dashboard
 //
 // OIDC client secrets are read from the env var named in
 // "oidc_client_secret_env" — they are never stored in the seed file.
@@ -19,7 +24,8 @@
 // The command is for development and test databases only. It exits non-zero
 // unless APP_ENV is dev, development, local, test or ci.
 //
-// See seed.example.json in the repo root for the full format.
+// scripts/dev/seed-demo.json uses every section; scripts/dev/seed.json is
+// the minimal one.
 package main
 
 import (
@@ -29,6 +35,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -37,6 +44,7 @@ import (
 	"github.com/ClappFormOrg/SaidKick/API/internal/db"
 	"github.com/ClappFormOrg/SaidKick/API/internal/db/models"
 	"github.com/ClappFormOrg/SaidKick/API/internal/integrations/vault"
+	"github.com/joho/godotenv"
 	"gorm.io/gorm"
 )
 
@@ -45,6 +53,14 @@ import (
 type seedFile struct {
 	Organizations []seedOrg  `json:"organizations"`
 	Users         []seedUser `json:"users"`
+
+	// The sections below describe the platform's own content — what the
+	// webapp shows once someone signs in. They are optional: a seed file
+	// with only orgs and users keeps working as before.
+	Clusters    []seedCluster    `json:"clusters"`
+	Apps        []seedApp        `json:"apps"`
+	Deployments []seedDeployment `json:"deployments"`
+	Advisories  []seedAdvisory   `json:"advisories"`
 }
 
 type seedOrg struct {
@@ -87,6 +103,11 @@ func checkEnv() error {
 }
 
 func run() error {
+	// Same as the API and the other commands: settings come from API/.env
+	// unless the shell already set them. A seed that configures OIDC runs
+	// with APP_DEV_MODE=false, which needs the same keys the API needs.
+	_ = godotenv.Load()
+
 	if err := checkEnv(); err != nil {
 		return err
 	}
@@ -144,6 +165,7 @@ func run() error {
 
 	// Apply seed in order: orgs first (users reference them by slug).
 	orgBySlug := make(map[string]models.Organization)
+	userByEmail := make(map[string]models.User)
 	for _, so := range sf.Organizations {
 		org, err := applyOrg(ctx, handle, secretStore, so)
 		if err != nil {
@@ -165,7 +187,24 @@ func run() error {
 		if err != nil {
 			return fmt.Errorf("user %q: %w", su.Email, err)
 		}
+		userByEmail[strings.ToLower(user.Email)] = user
 		slog.Info("user applied", "email", user.Email, "id", user.ID, "roles", su.Roles)
+	}
+
+	// Then the platform content, in dependency order: clusters and apps
+	// name orgs and users, deployments name clusters and apps.
+	r := newResolver(ctx, handle, filepath.Dir(path), orgBySlug, userByEmail)
+	if err := applyClusters(r, sf.Clusters); err != nil {
+		return err
+	}
+	if err := applyApps(r, sf.Apps); err != nil {
+		return err
+	}
+	if err := applyDeployments(r, sf.Deployments); err != nil {
+		return err
+	}
+	if err := applyAdvisories(r, sf.Advisories); err != nil {
+		return err
 	}
 
 	return nil
@@ -205,8 +244,27 @@ func applyOrg(ctx context.Context, handle *db.Handle, store *auth.SecretRefStore
 		}
 	}
 
-	// Wire OIDC if all three fields are present.
-	if so.OIDCIssuer != "" && so.OIDCClientID != "" && so.OIDCClientSecretEnv != "" {
+	// Wire OIDC if all three fields are present. The issuer and the client id
+	// may name an environment variable instead of carrying the value, so a
+	// seed file can point at whichever identity provider the machine running
+	// it has, and leave the org unfederated when it has none.
+	issuer, clientID := envOrLiteral(so.OIDCIssuer), envOrLiteral(so.OIDCClientID)
+	if (so.OIDCIssuer != "" || so.OIDCClientID != "") && (issuer == "" || clientID == "") {
+		// The seed file asked for federation and the values did not resolve.
+		// Any earlier configuration is cleared rather than left behind, so
+		// the login page cannot offer an org whose provider is gone. A seed
+		// file that says nothing about OIDC leaves the org untouched.
+		if err := handle.RW.WithContext(ctx).Model(&org).Updates(map[string]any{
+			"oidc_issuer":            nil,
+			"oidc_client_id":         nil,
+			"oidc_client_secret_ref": nil,
+		}).Error; err != nil {
+			return models.Organization{}, fmt.Errorf("clear oidc: %w", err)
+		}
+		slog.Info("oidc left unconfigured: the seed file names env vars this shell does not set",
+			"slug", org.Slug, "issuer", so.OIDCIssuer, "client_id", so.OIDCClientID)
+	}
+	if issuer != "" && clientID != "" && so.OIDCClientSecretEnv != "" {
 		secret := os.Getenv(so.OIDCClientSecretEnv)
 		if secret == "" {
 			return models.Organization{}, fmt.Errorf(
@@ -217,14 +275,14 @@ func applyOrg(ctx context.Context, handle *db.Handle, store *auth.SecretRefStore
 			return models.Organization{}, fmt.Errorf("store oidc secret: %w", err)
 		}
 		oidcUpdates := map[string]any{
-			"oidc_issuer":            so.OIDCIssuer,
-			"oidc_client_id":         so.OIDCClientID,
+			"oidc_issuer":            issuer,
+			"oidc_client_id":         clientID,
 			"oidc_client_secret_ref": ref,
 		}
 		if err := handle.RW.WithContext(ctx).Model(&org).Updates(oidcUpdates).Error; err != nil {
 			return models.Organization{}, fmt.Errorf("update oidc: %w", err)
 		}
-		slog.Info("oidc configured", "slug", org.Slug, "issuer", so.OIDCIssuer, "ref_scheme", ref[:strings.Index(ref, ":")+1])
+		slog.Info("oidc configured", "slug", org.Slug, "issuer", issuer, "ref_scheme", ref[:strings.Index(ref, ":")+1])
 	}
 
 	// Reload to get updated fields.
@@ -245,9 +303,17 @@ func applyUser(ctx context.Context, handle *db.Handle, org models.Organization, 
 	// provisionUser email-fallback can link their real OIDC sub on first login.
 	externalSubject := "seed:" + strings.ToLower(strings.TrimSpace(su.Email))
 
+	// A person who has already signed in has a row carrying their real OIDC
+	// subject, and that is the account they will be signed in as. Prefer it
+	// over the seed: placeholder, so re-running the seed grants the roles to
+	// the account that will actually use them. This matters for an identity
+	// provider that sends no email_verified claim — Entra ID, for one — where
+	// the API cannot link the placeholder on first login and provisions a
+	// separate row instead.
 	var user models.User
 	err := handle.RW.WithContext(ctx).
 		Where("organization_id = ? AND email = ?", org.ID, su.Email).
+		Order("CASE WHEN external_subject LIKE 'seed:%' THEN 1 ELSE 0 END, created_at").
 		First(&user).Error
 
 	switch {
@@ -267,6 +333,17 @@ func applyUser(ctx context.Context, handle *db.Handle, org models.Organization, 
 		updates := map[string]any{"display_name": su.DisplayName}
 		if err := handle.RW.WithContext(ctx).Model(&user).Updates(updates).Error; err != nil {
 			return models.User{}, fmt.Errorf("update user: %w", err)
+		}
+	}
+
+	// Once the real identity exists, the seed: placeholder for the same
+	// address is dead weight: it lists the person twice in their
+	// organisation and holds roles no session will ever carry. Retire it.
+	if !strings.HasPrefix(user.ExternalSubject, "seed:") {
+		if err := handle.RW.WithContext(ctx).
+			Where("organization_id = ? AND email = ? AND external_subject = ?", org.ID, su.Email, externalSubject).
+			Delete(&models.User{}).Error; err != nil {
+			return models.User{}, fmt.Errorf("retire placeholder for %q: %w", su.Email, err)
 		}
 	}
 

@@ -195,11 +195,11 @@ either one.
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `api.config.agentChartRepo` | `oci://ghcr.io/clappformorg/charts` | OCI repository the charts are published to (`AGENT_CHART_REPO`). Releases use `oci://ghcr.io/<lower-cased repository owner>/charts`; change this value when the owner changes. |
+| `api.config.agentChartRepo` | `oci://ghcr.io/clappformorg/charts` | OCI repository the release workflow pushes the charts to (`AGENT_CHART_REPO`). The workflow uses `oci://ghcr.io/<lower-cased repository owner>/charts`; change this value when the owner changes. |
 
-`AGENT_CHART_VERSION` is this chart's `appVersion`. Both charts are stamped
-with the same release version, so a hub prints the agent chart released with
-it.
+`AGENT_CHART_VERSION` is this chart's `appVersion`. The release workflow
+stamps both charts with the release version, so a hub prints the agent chart
+released with it.
 
 ### PostgreSQL
 

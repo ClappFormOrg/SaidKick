@@ -57,7 +57,7 @@ typecheck:
 lint: typecheck
 
 # Node 25+ ships a global localStorage that shadows happy-dom's in Vitest.
-# Node 24 accepts the flag too.
+# Node 24 (CI) accepts the flag too.
 test: export NODE_OPTIONS := --no-experimental-webstorage $(NODE_OPTIONS)
 test:
 	$(NPM) run test
@@ -65,7 +65,7 @@ test:
 # ---------------------------------------------------------------------------
 # Docker image
 # ---------------------------------------------------------------------------
-DOCKER_IMAGE  ?= ghcr.io/clappformorg/saidkick-webapp
+DOCKER_IMAGE  ?= ghcr.io/clappform/saidkick-webapp
 DOCKER_TAG    ?= dev
 
 docker-build:

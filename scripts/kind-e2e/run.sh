@@ -63,7 +63,7 @@ AGENT_IMAGE="saidkick-agent:$IMAGE_TAG"
 WEBAPP_IMAGE="saidkick-webapp:$IMAGE_TAG"
 WEBAPP_DEPLOY="$RELEASE-webapp"
 LOCAL_WEBAPP_PORT=18300
-# Name fixed by scripts/kind-e2e/smoke-postgres.yaml, which this run applies.
+# Name fixed by scripts/kind-e2e/smoke-postgres.yaml, which this run reuses.
 PG_IMAGE="saidkick-postgres:ci"
 ARGOCD_VERSION="${ARGOCD_VERSION:-v3.4.9}"
 CURL_IMAGE="curlimages/curl:8.11.1"
@@ -328,7 +328,7 @@ helm_deps() {
   done
 }
 
-# ── 5. Hub: Postgres (scripts/kind-e2e/smoke-postgres.yaml) ──────────────────
+# ── 5. Hub: Postgres (same manifest as the CI deploy smoke) ──────────────────
 hub_postgres() {
   log "Hub: Postgres (scripts/kind-e2e/smoke-postgres.yaml)"
   kh create namespace "$HUB_NS" --dry-run=client -o yaml | kh apply -f - >/dev/null
@@ -487,7 +487,8 @@ hub_finish() {
     --namespace "$HUB_NS" \
     --values charts/saidkick-hub/ci/smoke-values.yaml \
     --values "$WORK/hub-values.yaml" >/dev/null
-  # The chart hardcodes APP_DEV_MODE=false; an explicit env entry overrides it. Only the human API
+  # Same mechanism as .github/workflows/deploy-smoke.yml: the chart hardcodes
+  # APP_DEV_MODE=false, an explicit env entry overrides it. Only the human API
   # calls use it; agent traffic never sends the dev header. Turned off again
   # before the mTLS checks.
   kh -n "$HUB_NS" set env "deploy/$API_DEPLOY" APP_DEV_MODE=true >/dev/null

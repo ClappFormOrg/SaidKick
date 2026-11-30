@@ -38,6 +38,9 @@ bin/
 *.out
 coverage.txt
 
+# Claude Code tooling and project memory
+.claude/
+
 # Project handoff document (internal, not repo content)
 HANDOFF.md
 
@@ -48,9 +51,9 @@ Documentation/
 qa/
 
 # Root-level npm artefact (stray npm install with no package.json)
-/package-lock.json
+package-lock.json
 
-# Helm downloaded subchart archives (fetched by helm dependency update)
+# Helm downloaded subchart archives (fetched by helm dependency update in CI)
 charts/*/charts/
 
 # Nuxt / Webapp build artifacts
@@ -62,5 +65,13 @@ Webapp/dist/
 Webapp/node_modules/
 Webapp/coverage/
 
+# graphify knowledge-graph output
+graphify-out/
+
 # kind end-to-end run: generated secrets, certificates, logs and local tools
 scripts/kind-e2e/.work/
+
+# Demo seed overrides: a local copy carries a real sign-in address, and the
+# hub variant targets a deployed environment. Neither belongs in the repo.
+scripts/dev/seed-demo.local.json
+scripts/dev/seed-demo-hub.json

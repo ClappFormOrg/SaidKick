@@ -43,7 +43,7 @@ serviceAccount:
 # ---------------------------------------------------------------------------
 agent:
   image:
-    repository: ghcr.io/clappformorg/saidkick-agent
+    repository: ghcr.io/clappform/saidkick-agent
     pullPolicy: IfNotPresent
     tag: ""  # defaults to .Chart.AppVersion
 

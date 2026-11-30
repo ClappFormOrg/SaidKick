@@ -1,0 +1,830 @@
+{
+  "_comment": "Local demo seed: fake data only, for recording a walkthrough of the platform. Applied by `make seed-demo` (go run ./cmd/seed). Safe to re-run. Every organisation, person, repository, cluster and application below is invented; the e-mail domains end in .example.test so nothing can be mistaken for a real address.",
+
+  "_comment_oidc": "The three organisations federate to whatever identity provider the shell running the seed names. A $NAME field expands to that environment variable, and an unset one leaves the organisation unfederated: the seed still runs, the dashboard login just has nothing to offer. Point each organisation at its own provider by setting DEMO_PROVINCIE_OIDC_ISSUER and friends, or give all three the same one.",
+
+  "organizations": [
+    {
+      "slug": "provincie-voorbeeld",
+      "display_name": "Provincie Voorbeeld",
+      "contact_email": "ai@provincie.example.test",
+      "oidc_issuer": "$DEMO_PROVINCIE_OIDC_ISSUER",
+      "oidc_client_id": "$DEMO_PROVINCIE_OIDC_CLIENT_ID",
+      "oidc_client_secret_env": "DEMO_PROVINCIE_OIDC_CLIENT_SECRET"
+    },
+    {
+      "slug": "ministerie-voorbeeld",
+      "display_name": "Ministerie van Voorbeeldzaken",
+      "contact_email": "ai@ministerie.example.test",
+      "oidc_issuer": "$DEMO_MINISTERIE_OIDC_ISSUER",
+      "oidc_client_id": "$DEMO_MINISTERIE_OIDC_CLIENT_ID",
+      "oidc_client_secret_env": "DEMO_MINISTERIE_OIDC_CLIENT_SECRET"
+    },
+    {
+      "slug": "gemeente-voorbeeld",
+      "display_name": "Gemeente Voorbeeld",
+      "contact_email": "ai@gemeente.example.test",
+      "oidc_issuer": "$DEMO_GEMEENTE_OIDC_ISSUER",
+      "oidc_client_id": "$DEMO_GEMEENTE_OIDC_CLIENT_ID",
+      "oidc_client_secret_env": "DEMO_GEMEENTE_OIDC_CLIENT_SECRET"
+    },
+    {
+      "_comment": "A supplier rather than a government body: it submits an application and has it audited, but signs nobody in, so it needs no identity provider.",
+      "slug": "gradient",
+      "display_name": "Gradient",
+      "contact_email": "contact@gradient.example.test"
+    }
+  ],
+
+  "_comment_users": "An auditor may not decide on their own organisation's submissions, so the province and the ministry review each other's apps.",
+
+  "users": [
+    {
+      "email": "tim.janssen@provincie.example.test",
+      "display_name": "Tim Janssen",
+      "organization_slug": "provincie-voorbeeld",
+      "roles": ["platform_admin", "org_admin"]
+    },
+    {
+      "email": "maya.devries@provincie.example.test",
+      "display_name": "Maya de Vries",
+      "organization_slug": "provincie-voorbeeld",
+      "roles": ["developer"]
+    },
+    {
+      "email": "joris.bakker@provincie.example.test",
+      "display_name": "Joris Bakker",
+      "organization_slug": "provincie-voorbeeld",
+      "roles": ["deployer", "cluster_admin"]
+    },
+    {
+      "email": "wendy.smit@provincie.example.test",
+      "display_name": "Wendy Smit",
+      "organization_slug": "provincie-voorbeeld",
+      "roles": ["auditor"]
+    },
+    {
+      "email": "erik.deboer@provincie.example.test",
+      "display_name": "Erik de Boer",
+      "organization_slug": "provincie-voorbeeld",
+      "roles": ["app_user"]
+    },
+    {
+      "email": "peter.vos@ministerie.example.test",
+      "display_name": "Peter Vos",
+      "organization_slug": "ministerie-voorbeeld",
+      "roles": ["developer"]
+    },
+    {
+      "email": "anouk.hendriks@ministerie.example.test",
+      "display_name": "Anouk Hendriks",
+      "organization_slug": "ministerie-voorbeeld",
+      "roles": ["auditor"]
+    },
+    {
+      "email": "ravi.sharma@ministerie.example.test",
+      "display_name": "Ravi Sharma",
+      "organization_slug": "ministerie-voorbeeld",
+      "roles": ["cluster_admin", "deployer", "org_admin"]
+    },
+    {
+      "email": "fatima.yilmaz@gemeente.example.test",
+      "display_name": "Fatima Yilmaz",
+      "organization_slug": "gemeente-voorbeeld",
+      "roles": ["deployer", "org_admin"]
+    },
+    {
+      "email": "jan.visser@gemeente.example.test",
+      "display_name": "Jan Visser",
+      "organization_slug": "gemeente-voorbeeld",
+      "roles": ["app_user"]
+    },
+    {
+      "email": "developer@gradient.example.test",
+      "display_name": "Gradient Developer",
+      "organization_slug": "gradient",
+      "roles": ["developer"]
+    }
+  ],
+
+  "_comment_clusters": "base_domain and ingress_class_name are what the deploy form pre-fills, so a live deploy during a recording fills itself in.",
+
+  "clusters": [
+    {
+      "name": "landelijke-cloud-productie",
+      "description": "Gedeeld productiecluster, open voor elke aangesloten organisatie.",
+      "scope": "public",
+      "state": "ready",
+      "orchestrator_cluster_name": "landelijke-cloud-prod",
+      "argocd_project_name": "appstore",
+      "ingress_class_name": "nginx",
+      "base_domain": "apps.landelijke-cloud.example.test",
+      "agent_version": "v0.9.3",
+      "last_heartbeat_seconds_ago": 18,
+      "registered_days_ago": 184,
+      "agent_cert_expires_in_days": 61
+    },
+    {
+      "name": "provincie-acceptatie",
+      "description": "Acceptatiecluster van de provincie.",
+      "scope": "org",
+      "owning_organization_slug": "provincie-voorbeeld",
+      "state": "ready",
+      "orchestrator_cluster_name": "provincie-acc",
+      "argocd_project_name": "appstore",
+      "ingress_class_name": "nginx",
+      "base_domain": "acc.provincie.example.test",
+      "agent_version": "v0.9.3",
+      "last_heartbeat_seconds_ago": 25,
+      "registered_days_ago": 96,
+      "agent_cert_expires_in_days": 74
+    },
+    {
+      "name": "gemeente-productie",
+      "description": "Productiecluster van de gemeente, open voor partners met een expliciete toekenning.",
+      "scope": "restricted",
+      "owning_organization_slug": "gemeente-voorbeeld",
+      "state": "ready",
+      "orchestrator_cluster_name": "gemeente-prod",
+      "argocd_project_name": "appstore",
+      "ingress_class_name": "haproxy",
+      "base_domain": "apps.gemeente.example.test",
+      "agent_version": "v0.9.2",
+      "last_heartbeat_seconds_ago": 41,
+      "registered_days_ago": 58,
+      "agent_cert_expires_in_days": 19,
+      "access_grants": ["provincie-voorbeeld"],
+      "access_granted_by_email": "tim.janssen@provincie.example.test"
+    },
+    {
+      "name": "ministerie-innovatielab",
+      "description": "Experimenteercluster van het ministerie. De agent heeft zich vanochtend niet gemeld.",
+      "scope": "org",
+      "owning_organization_slug": "ministerie-voorbeeld",
+      "state": "unhealthy",
+      "orchestrator_cluster_name": "ministerie-lab",
+      "argocd_project_name": "default",
+      "ingress_class_name": "nginx",
+      "base_domain": "lab.ministerie.example.test",
+      "agent_version": "v0.8.7",
+      "last_heartbeat_seconds_ago": 9400,
+      "registered_days_ago": 31,
+      "agent_cert_expires_in_days": 45
+    }
+  ],
+
+  "_comment_apps": "Everything the catalogue shows is read from the published version's manifest. A version with no decision stays in the auditor's queue.",
+
+  "apps": [
+    {
+      "slug": "govchat",
+      "organization_slug": "ministerie-voorbeeld",
+      "owner_email": "peter.vos@ministerie.example.test",
+      "state": "published",
+      "created_days_ago": 171,
+      "updated_days_ago": 9,
+      "github": { "owner": "minbzk", "name": "govchat", "default_branch": "main", "installation_id": 10000001 },
+      "versions": [
+        {
+          "git_ref": "v1.3.0",
+          "state": "archived",
+          "chart_version": "1.3.0",
+          "app_version": "1.3.0",
+          "created_days_ago": 94,
+          "published_days_ago": 88,
+          "manifest": {
+            "metadata": {
+              "display_name": "GovChat",
+              "vendor": "Ministerie van Voorbeeldzaken",
+              "contact": "govchat@ministerie.example.test",
+              "license": "EUPL-1.2"
+            },
+            "spec": {
+              "categories": ["chatbot", "rag"],
+              "ai": { "risk_class": "limited", "base_model": "llama-3.1-8b-instruct", "data_residency": "EU" }
+            }
+          },
+          "audit": {
+            "auto_validation_state": "passed",
+            "decision": {
+              "decision": "approve",
+              "rationale": "DPIA volledig, SARIF zonder blokkerende bevindingen, WCAG-rapport van een onafhankelijk bureau. Geen bezwaar tegen publicatie.",
+              "decided_by_email": "wendy.smit@provincie.example.test",
+              "decided_days_ago": 88
+            }
+          }
+        },
+        {
+          "git_ref": "v1.4.2",
+          "state": "published",
+          "chart_version": "1.4.2",
+          "app_version": "1.4.2",
+          "created_days_ago": 12,
+          "published_days_ago": 9,
+          "manifest": {
+            "metadata": {
+              "display_name": "GovChat",
+              "vendor": "Ministerie van Voorbeeldzaken",
+              "contact": "govchat@ministerie.example.test",
+              "license": "EUPL-1.2"
+            },
+            "spec": {
+              "categories": ["chatbot", "rag"],
+              "ai": { "risk_class": "limited", "base_model": "llama-3.1-8b-instruct", "data_residency": "EU" }
+            }
+          },
+          "audit": {
+            "auto_validation_state": "passed",
+            "form_responses": {
+              "doel": "Medewerkers beantwoorden vragen over interne regelingen zonder documenten door te spitten.",
+              "menselijke_tussenkomst": "Elk antwoord verwijst naar de bron; de medewerker besluit.",
+              "bewaartermijn": "Gesprekken worden na 30 dagen verwijderd.",
+              "verwerkers": "Geen verwerkers buiten de EU."
+            },
+            "comments": [
+              {
+                "author_email": "wendy.smit@provincie.example.test",
+                "body": "De bronverwijzing in de antwoorden is sinds 1.3 duidelijk verbeterd. Modelkaart noemt nu ook de evaluatieset.",
+                "days_ago": 10
+              }
+            ],
+            "decision": {
+              "decision": "approve",
+              "rationale": "Wijzigingen ten opzichte van 1.3.0 zijn beperkt tot de retrieval-laag. DPIA-addendum beoordeeld, geen nieuwe risico's. Goedgekeurd voor publicatie.",
+              "decided_by_email": "wendy.smit@provincie.example.test",
+              "decided_days_ago": 9
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "slug": "bezwaar-assistent",
+      "organization_slug": "provincie-voorbeeld",
+      "owner_email": "maya.devries@provincie.example.test",
+      "state": "published",
+      "created_days_ago": 139,
+      "updated_days_ago": 21,
+      "github": { "owner": "provinciezuidholland", "name": "bezwaar-assistent", "default_branch": "main", "installation_id": 10000002 },
+      "versions": [
+        {
+          "git_ref": "v2.1.0",
+          "state": "published",
+          "chart_version": "2.1.0",
+          "app_version": "2.1.0",
+          "created_days_ago": 26,
+          "published_days_ago": 21,
+          "manifest": {
+            "metadata": {
+              "display_name": "Bezwaarassistent",
+              "vendor": "Provincie Voorbeeld",
+              "contact": "bezwaar@provincie.example.test",
+              "license": "EUPL-1.2"
+            },
+            "spec": {
+              "categories": ["docs", "analyse"],
+              "ai": { "risk_class": "high", "base_model": "mistral-large-2411", "data_residency": "EU" }
+            }
+          },
+          "audit": {
+            "auto_validation_state": "passed",
+            "form_responses": {
+              "doel": "Juristen krijgen een samenvatting en een conceptbeoordeling van binnengekomen bezwaarschriften.",
+              "menselijke_tussenkomst": "Een jurist beoordeelt elk concept; het systeem neemt geen besluit.",
+              "ai_act": "Hoog risico: raakt aan de rechtspositie van burgers. Volledige risicobeoordeling bijgevoegd.",
+              "bewaartermijn": "Conform de selectielijst van de provincie."
+            },
+            "comments": [
+              {
+                "author_email": "anouk.hendriks@ministerie.example.test",
+                "body": "Hoog risico vraagt om een expliciete logging van menselijke tussenkomst. Hoofdstuk 6 van de risicobeoordeling dekt dit af.",
+                "days_ago": 23
+              }
+            ],
+            "decision": {
+              "decision": "approve",
+              "rationale": "Risicobeoordeling volledig, menselijke tussenkomst aantoonbaar vastgelegd, DPIA getekend door de FG. Goedgekeurd met de aantekening dat versie 3 opnieuw voorgelegd moet worden.",
+              "decided_by_email": "anouk.hendriks@ministerie.example.test",
+              "decided_days_ago": 21
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "slug": "subsidiescan",
+      "organization_slug": "provincie-voorbeeld",
+      "owner_email": "maya.devries@provincie.example.test",
+      "state": "published",
+      "created_days_ago": 118,
+      "updated_days_ago": 34,
+      "github": { "owner": "provinciezuidholland", "name": "subsidiescan", "default_branch": "main", "installation_id": 10000002 },
+      "versions": [
+        {
+          "git_ref": "v1.2.4",
+          "state": "published",
+          "chart_version": "1.2.4",
+          "app_version": "1.2.4",
+          "created_days_ago": 39,
+          "published_days_ago": 34,
+          "manifest": {
+            "metadata": {
+              "display_name": "Subsidiescan",
+              "vendor": "Provincie Voorbeeld",
+              "contact": "subsidies@provincie.example.test",
+              "license": "Apache-2.0"
+            },
+            "spec": {
+              "categories": ["analyse"],
+              "ai": { "risk_class": "limited", "base_model": "gpt-4o-mini", "data_residency": "EU" }
+            }
+          },
+          "audit": {
+            "auto_validation_state": "passed",
+            "decision": {
+              "decision": "approve",
+              "rationale": "Beperkt risico, geen persoonsgegevens in de verwerking, toegankelijkheidsrapport zonder openstaande bevindingen. Goedgekeurd.",
+              "decided_by_email": "anouk.hendriks@ministerie.example.test",
+              "decided_days_ago": 34
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "slug": "notulist",
+      "organization_slug": "ministerie-voorbeeld",
+      "owner_email": "peter.vos@ministerie.example.test",
+      "state": "published",
+      "created_days_ago": 77,
+      "updated_days_ago": 5,
+      "github": { "owner": "minbzk", "name": "notulist", "default_branch": "main", "installation_id": 10000001 },
+      "versions": [
+        {
+          "git_ref": "v0.9.1",
+          "state": "published",
+          "chart_version": "0.9.1",
+          "app_version": "0.9.1",
+          "created_days_ago": 8,
+          "published_days_ago": 5,
+          "manifest": {
+            "metadata": {
+              "display_name": "Notulist",
+              "vendor": "Ministerie van Voorbeeldzaken",
+              "contact": "notulist@ministerie.example.test",
+              "license": "MIT"
+            },
+            "spec": {
+              "categories": ["docs"],
+              "ai": { "risk_class": "minimal", "base_model": "whisper-large-v3", "data_residency": "EU" }
+            }
+          },
+          "audit": {
+            "auto_validation_state": "passed",
+            "decision": {
+              "decision": "approve",
+              "rationale": "Spraak naar tekst zonder verdere verwerking, opnames worden niet bewaard. Minimaal risico, goedgekeurd voor publicatie.",
+              "decided_by_email": "wendy.smit@provincie.example.test",
+              "decided_days_ago": 5
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "slug": "vergunningzoeker",
+      "organization_slug": "provincie-voorbeeld",
+      "owner_email": "maya.devries@provincie.example.test",
+      "state": "published",
+      "created_days_ago": 64,
+      "updated_days_ago": 16,
+      "github": { "owner": "provinciezuidholland", "name": "vergunningzoeker", "default_branch": "main", "installation_id": 10000002 },
+      "versions": [
+        {
+          "git_ref": "v1.1.0",
+          "state": "published",
+          "chart_version": "1.1.0",
+          "app_version": "1.1.0",
+          "created_days_ago": 19,
+          "published_days_ago": 16,
+          "manifest": {
+            "metadata": {
+              "display_name": "Vergunningzoeker",
+              "vendor": "Provincie Voorbeeld",
+              "contact": "vergunningen@provincie.example.test",
+              "license": "EUPL-1.2"
+            },
+            "spec": {
+              "categories": ["rag", "docs"],
+              "ai": { "risk_class": "limited", "base_model": "llama-3.1-8b-instruct", "data_residency": "EU" }
+            }
+          },
+          "audit": {
+            "auto_validation_state": "passed",
+            "decision": {
+              "decision": "approve",
+              "rationale": "Zoekt uitsluitend in openbare vergunningendossiers. DPIA en toegankelijkheidsrapport in orde, geen blokkerende scanbevindingen.",
+              "decided_by_email": "anouk.hendriks@ministerie.example.test",
+              "decided_days_ago": 16
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "slug": "toegankelijkheidsagent",
+      "organization_slug": "ministerie-voorbeeld",
+      "owner_email": "peter.vos@ministerie.example.test",
+      "state": "published",
+      "created_days_ago": 52,
+      "updated_days_ago": 28,
+      "github": { "owner": "minbzk", "name": "toegankelijkheidsagent", "default_branch": "main", "installation_id": 10000001 },
+      "versions": [
+        {
+          "git_ref": "v0.6.0",
+          "state": "published",
+          "chart_version": "0.6.0",
+          "app_version": "0.6.0",
+          "created_days_ago": 33,
+          "published_days_ago": 28,
+          "manifest": {
+            "metadata": {
+              "display_name": "Toegankelijkheidsagent",
+              "vendor": "Ministerie van Voorbeeldzaken",
+              "contact": "toegankelijk@ministerie.example.test",
+              "license": "EUPL-1.2"
+            },
+            "spec": {
+              "categories": ["agent"],
+              "ai": { "risk_class": "limited", "base_model": "claude-haiku-4-5", "data_residency": "EU" }
+            }
+          },
+          "audit": {
+            "auto_validation_state": "passed",
+            "decision": {
+              "decision": "approve",
+              "rationale": "Controleert eigen webpagina's op WCAG-afwijkingen en stelt verbeteringen voor. Geen persoonsgegevens, geen besluitvorming. Goedgekeurd.",
+              "decided_by_email": "wendy.smit@provincie.example.test",
+              "decided_days_ago": 28
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "_comment": "In the auditor's queue: Stage 1 passed, no decision yet. This is the submission to approve on camera (sign in as Anouk Hendriks, Ministerie van Voorbeeldzaken).",
+      "slug": "woo-triage",
+      "organization_slug": "provincie-voorbeeld",
+      "owner_email": "maya.devries@provincie.example.test",
+      "state": "submitted",
+      "created_days_ago": 23,
+      "updated_days_ago": 3,
+      "github": { "owner": "provinciezuidholland", "name": "woo-triage", "default_branch": "main", "installation_id": 10000002 },
+      "versions": [
+        {
+          "git_ref": "v0.4.0",
+          "state": "submitted",
+          "chart_version": "0.4.0",
+          "app_version": "0.4.0",
+          "created_days_ago": 3,
+          "manifest": {
+            "metadata": {
+              "display_name": "Woo-triage",
+              "vendor": "Provincie Voorbeeld",
+              "contact": "woo@provincie.example.test",
+              "license": "EUPL-1.2"
+            },
+            "spec": {
+              "categories": ["docs", "analyse"],
+              "ai": { "risk_class": "high", "base_model": "mistral-large-2411", "data_residency": "EU" }
+            }
+          },
+          "audit": {
+            "auto_validation_state": "passed",
+            "form_responses": {
+              "doel": "Woo-verzoeken worden gesorteerd en voorzien van een voorstel voor de te lakken passages.",
+              "menselijke_tussenkomst": "Een behandelaar controleert elke lakking voor verzending.",
+              "ai_act": "Hoog risico: raakt aan de openbaarmaking van overheidsinformatie.",
+              "bewaartermijn": "Tot afronding van het verzoek, daarna verwijderd."
+            },
+            "comments": [
+              {
+                "author_email": "maya.devries@provincie.example.test",
+                "body": "De risicobeoordeling is in hoofdstuk 4 aangevuld met de evaluatie op de testset van 200 verzoeken.",
+                "days_ago": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+
+    {
+      "_comment": "Also in the queue, but Stage 1 failed: shows what a blocking scan finding looks like.",
+      "slug": "datakluis-connector",
+      "organization_slug": "ministerie-voorbeeld",
+      "owner_email": "peter.vos@ministerie.example.test",
+      "state": "submitted",
+      "created_days_ago": 11,
+      "updated_days_ago": 1,
+      "github": { "owner": "minbzk", "name": "datakluis-connector", "default_branch": "main", "installation_id": 10000001 },
+      "versions": [
+        {
+          "git_ref": "v0.2.1",
+          "state": "submitted",
+          "chart_version": "0.2.1",
+          "app_version": "0.2.1",
+          "created_days_ago": 1,
+          "manifest": {
+            "metadata": {
+              "display_name": "Datakluis-connector",
+              "vendor": "Ministerie van Voorbeeldzaken",
+              "contact": "datakluis@ministerie.example.test",
+              "license": "Apache-2.0"
+            },
+            "spec": {
+              "categories": ["infrastruct"],
+              "ai": { "risk_class": "minimal", "base_model": "geen", "data_residency": "EU" }
+            }
+          },
+          "audit": {
+            "auto_validation_state": "failed",
+            "auto_validation_errors": [
+              "spec.audit.security_scan: CVE-2024-45337 met security-severity 9.8 blokkeert de inzending",
+              "spec.audit.accessibility: het rapport is ouder dan twaalf maanden"
+            ],
+            "form_responses": {
+              "doel": "Koppelt de datakluis van de organisatie aan goedgekeurde applicaties.",
+              "menselijke_tussenkomst": "Niet van toepassing, geen model in de verwerking."
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "_comment": "Rejected for rework: shows the request_changes path in the developer's 'Mijn apps'.",
+      "slug": "inkoop-copiloot",
+      "organization_slug": "provincie-voorbeeld",
+      "owner_email": "maya.devries@provincie.example.test",
+      "state": "needs_changes",
+      "created_days_ago": 46,
+      "updated_days_ago": 14,
+      "github": { "owner": "provinciezuidholland", "name": "inkoop-copiloot", "default_branch": "main", "installation_id": 10000002 },
+      "versions": [
+        {
+          "git_ref": "v0.3.0",
+          "state": "needs_changes",
+          "chart_version": "0.3.0",
+          "app_version": "0.3.0",
+          "created_days_ago": 18,
+          "manifest": {
+            "metadata": {
+              "display_name": "Inkoopcopiloot",
+              "vendor": "Provincie Voorbeeld",
+              "contact": "inkoop@provincie.example.test",
+              "license": "EUPL-1.2"
+            },
+            "spec": {
+              "categories": ["agent", "docs"],
+              "ai": { "risk_class": "limited", "base_model": "gpt-4o-mini", "data_residency": "EU" }
+            }
+          },
+          "audit": {
+            "auto_validation_state": "passed",
+            "comments": [
+              {
+                "author_email": "anouk.hendriks@ministerie.example.test",
+                "body": "De modelkaart beschrijft de evaluatie niet. Zonder evaluatieresultaten kan ik de claim over de nauwkeurigheid niet toetsen.",
+                "days_ago": 15
+              }
+            ],
+            "decision": {
+              "decision": "request_changes",
+              "rationale": "De modelkaart mist de evaluatieopzet en -resultaten, en de DPIA noemt een verwerker buiten de EU die niet in het manifest staat. Graag beide aanvullen en opnieuw indienen.",
+              "decided_by_email": "anouk.hendriks@ministerie.example.test",
+              "decided_days_ago": 14
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "_comment": "A real application: github.com/Gradient-DS/zienswijzer, copied from its own appstore.yaml at commit c965ce1. Its description and screenshots are loaded from that repository, so this one shows real content on its catalogue page, and the evidence links open the real audit documents. The audit decision below is demo data.",
+      "slug": "zienswijzer",
+      "organization_slug": "gradient",
+      "owner_email": "developer@gradient.example.test",
+      "state": "published",
+      "created_days_ago": 58,
+      "updated_days_ago": 2,
+      "github": { "owner": "Gradient-DS", "name": "zienswijzer", "default_branch": "main", "installation_id": 10000003 },
+      "versions": [
+        {
+          "git_ref": "v0.1.2",
+          "git_sha": "c965ce1804497be48475f7146238b17153860bb1",
+          "state": "published",
+          "chart_version": "0.1.2",
+          "app_version": "0.1.2",
+          "created_days_ago": 4,
+          "published_days_ago": 2,
+          "values_schema_file": "zienswijzer-values.schema.json",
+          "manifest": {
+            "metadata": {
+              "display_name": "Zienswijzer",
+              "vendor": "Gradient",
+              "contact": "contact@gradient.example.test",
+              "license": "EUPL-1.2"
+            },
+            "spec": {
+              "chart": { "path": "chart/", "type": "helm" },
+              "categories": ["docs", "productivity"],
+              "ai": {
+                "risk_class": "limited",
+                "base_model": "cross-encoder/nli-deberta-v3-small",
+                "data_residency": "EU"
+              },
+              "interfaces": [{ "type": "api", "openapi": "docs/openapi.yaml" }],
+              "demo": {
+                "description": "docs/description.md",
+                "screenshots": [
+                  "docs/screenshots/overzicht.png",
+                  "docs/screenshots/zaak-aanmaken.png",
+                  "docs/screenshots/entiteiten-controleren.png",
+                  "docs/screenshots/kanban-board-contact-status.png"
+                ]
+              },
+              "audit": {
+                "dpia": "audit/dpia.pdf",
+                "security_scan": "audit/security-scan.sarif",
+                "ai_risk": "audit/ai-risk-assessment.pdf",
+                "accessibility": "audit/accessibility-report.pdf"
+              }
+            }
+          },
+          "audit": {
+            "auto_validation_state": "passed",
+            "decision": {
+              "decision": "approve",
+              "rationale": "DPIA, AI-risicobeoordeling en toegankelijkheidsrapport zitten in de repository bij deze commit; de scan levert geen blokkerende bevindingen op. Beperkt risico, classificatie uitsluitend ter ondersteuning van de behandelaar. Goedgekeurd voor publicatie.",
+              "decided_by_email": "wendy.smit@provincie.example.test",
+              "decided_days_ago": 2
+            }
+          }
+        }
+      ]
+    }
+  ],
+
+  "_comment_deployments": "The namespace below is the bare label a deployer types; the seed adds the same organisation prefix the API adds.",
+
+  "deployments": [
+    {
+      "app_slug": "govchat",
+      "version_git_ref": "v1.4.2",
+      "cluster_name": "landelijke-cloud-productie",
+      "organization_slug": "provincie-voorbeeld",
+      "deployer_email": "joris.bakker@provincie.example.test",
+      "namespace": "govchat",
+      "state": "ready",
+      "created_days_ago": 8,
+      "last_state_change_days_ago": 8,
+      "values": {
+        "replicaCount": 3,
+        "logLevel": "info",
+        "ingress": { "enabled": true, "className": "nginx", "host": "govchat.apps.landelijke-cloud.example.test", "tls": true },
+        "resources": { "cpu": "1000m", "memory": "2Gi" }
+      }
+    },
+    {
+      "app_slug": "bezwaar-assistent",
+      "version_git_ref": "v2.1.0",
+      "cluster_name": "provincie-acceptatie",
+      "organization_slug": "provincie-voorbeeld",
+      "deployer_email": "joris.bakker@provincie.example.test",
+      "namespace": "bezwaar",
+      "state": "ready",
+      "created_days_ago": 20,
+      "last_state_change_days_ago": 20,
+      "values": {
+        "replicaCount": 2,
+        "logLevel": "debug",
+        "ingress": { "enabled": true, "className": "nginx", "host": "bezwaar.acc.provincie.example.test", "tls": true }
+      }
+    },
+    {
+      "_comment": "Degraded, so the launcher shows 'Verminderde werking'.",
+      "app_slug": "subsidiescan",
+      "version_git_ref": "v1.2.4",
+      "cluster_name": "landelijke-cloud-productie",
+      "organization_slug": "provincie-voorbeeld",
+      "deployer_email": "joris.bakker@provincie.example.test",
+      "namespace": "subsidies",
+      "state": "degraded",
+      "created_days_ago": 30,
+      "last_state_change_days_ago": 0.1,
+      "values": {
+        "replicaCount": 2,
+        "logLevel": "warn",
+        "ingress": { "enabled": true, "className": "nginx", "host": "subsidiescan.apps.landelijke-cloud.example.test", "tls": true }
+      }
+    },
+    {
+      "_comment": "Still rolling out, so the launcher shows 'Wordt voorbereid'.",
+      "app_slug": "notulist",
+      "version_git_ref": "v0.9.1",
+      "cluster_name": "provincie-acceptatie",
+      "organization_slug": "provincie-voorbeeld",
+      "deployer_email": "joris.bakker@provincie.example.test",
+      "namespace": "notulist",
+      "state": "reconciling",
+      "created_days_ago": 0.05,
+      "last_state_change_days_ago": 0.02,
+      "values": {
+        "replicaCount": 1,
+        "logLevel": "info",
+        "ingress": { "enabled": true, "className": "nginx", "host": "notulist.acc.provincie.example.test", "tls": true }
+      }
+    },
+    {
+      "app_slug": "govchat",
+      "version_git_ref": "v1.4.2",
+      "cluster_name": "gemeente-productie",
+      "organization_slug": "gemeente-voorbeeld",
+      "deployer_email": "fatima.yilmaz@gemeente.example.test",
+      "namespace": "govchat",
+      "state": "ready",
+      "created_days_ago": 6,
+      "last_state_change_days_ago": 6,
+      "values": {
+        "replicaCount": 4,
+        "logLevel": "info",
+        "ingress": { "enabled": true, "className": "haproxy", "host": "govchat.apps.gemeente.example.test", "tls": true },
+        "resources": { "cpu": "2000m", "memory": "4Gi" }
+      }
+    },
+    {
+      "app_slug": "vergunningzoeker",
+      "version_git_ref": "v1.1.0",
+      "cluster_name": "gemeente-productie",
+      "organization_slug": "gemeente-voorbeeld",
+      "deployer_email": "fatima.yilmaz@gemeente.example.test",
+      "namespace": "vergunningen",
+      "state": "ready",
+      "created_days_ago": 13,
+      "last_state_change_days_ago": 13,
+      "values": {
+        "replicaCount": 2,
+        "logLevel": "info",
+        "ingress": { "enabled": true, "className": "haproxy", "host": "vergunningzoeker.apps.gemeente.example.test", "tls": true }
+      }
+    },
+    {
+      "_comment": "Failed on the unhealthy cluster: the operator view has something to show as well.",
+      "app_slug": "toegankelijkheidsagent",
+      "version_git_ref": "v0.6.0",
+      "cluster_name": "ministerie-innovatielab",
+      "organization_slug": "ministerie-voorbeeld",
+      "deployer_email": "ravi.sharma@ministerie.example.test",
+      "namespace": "a11y-agent",
+      "state": "failed_orchestrator",
+      "created_days_ago": 2,
+      "last_state_change_days_ago": 0.4,
+      "values": {
+        "replicaCount": 1,
+        "logLevel": "debug",
+        "ingress": { "enabled": true, "className": "nginx", "host": "a11y.lab.ministerie.example.test", "tls": false }
+      }
+    }
+  ],
+
+  "advisories": [
+    {
+      "title": "Beveiligingsupdate GovChat 1.4.2",
+      "body": "Versie 1.4.2 verhelpt een kwetsbaarheid in de retrieval-laag (CVE-2025-21043). Werk draaiende installaties binnen veertien dagen bij.",
+      "severity": "critical",
+      "app_slug": "govchat",
+      "published_days_ago": 9,
+      "expires_in_days": 21
+    },
+    {
+      "title": "Onderhoud landelijke-cloud-productie",
+      "body": "Op zaterdag tussen 06:00 en 10:00 worden de nodes van landelijke-cloud-productie vervangen. Applicaties met ten minste twee replica's blijven bereikbaar.",
+      "severity": "warning",
+      "published_days_ago": 2,
+      "expires_in_days": 9
+    },
+    {
+      "title": "Toetsingskader AI-verordening bijgewerkt",
+      "body": "Het toetsingskader voor hoog-risicotoepassingen volgt vanaf nu de definitieve tekst van de AI-verordening. Nieuwe inzendingen worden hierop beoordeeld.",
+      "severity": "info",
+      "published_days_ago": 5
+    }
+  ]
+}

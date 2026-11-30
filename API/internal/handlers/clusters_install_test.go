@@ -87,7 +87,7 @@ func TestAgentInstallCommand_ChartReference(t *testing.T) {
 	}{
 		{"default repo, no version", "", "", "helm install saidkick-agent " + config.DefaultAgentChartRepo + "/saidkick-agent"},
 		{"default repo with version", "", "0.3.0", "helm install saidkick-agent oci://ghcr.io/clappformorg/charts/saidkick-agent --version 0.3.0"},
-		{"configured repo, trailing slash", "oci://ghcr.io/example/charts/", "1.0.0", "helm install saidkick-agent oci://ghcr.io/example/charts/saidkick-agent --version 1.0.0"},
+		{"configured repo, trailing slash", "oci://ghcr.io/clappformorg/charts/", "1.0.0", "helm install saidkick-agent oci://ghcr.io/clappformorg/charts/saidkick-agent --version 1.0.0"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
